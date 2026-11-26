@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F8F7F4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>BenchMark Studio — Maker Inventory & Smart Pricing</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Newsreader for subtle editorial gallery warmth -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              bg: '#F8F7F4',
+              card: '#FFFFFF',
+              border: '#EAE6DF',
+              ink: '#1C1B1A',
+              muted: '#6E6A63',
+              accent: '#B85D3B',
+              accentHover: '#9E4C2E',
+              sage: '#4A6B5D',
+              amber: '#B47B38'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbar hiding & tactile slider styling */
+    body {
+      background-color: #EFECE6;
+      color: #1C1B1A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Tactile Studio Pricing Slider */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #EAE6DF;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #B85D3B;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(28, 27, 26, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      background: #9E4C2E;
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #B85D3B;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(28, 27, 26, 0.25);
+      cursor: pointer;
+    }
+
+    /* Smooth modal transitions */
+    .drawer-enter {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(24px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- Main Mobile-First Studio Container -->
+  <div id="app-shell" class="w-full max-w-[520px] min-h-screen bg-studio-bg sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl sm:border sm:border-studio-border sm:shadow-xl flex flex-col relative overflow-hidden">
+
+    <!-- Top Studio Header -->
+    <header class="sticky top-0 z-20 bg-studio-bg/95 backdrop-blur-md border-b border-studio-border px-4 pt-4 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-accent inline-block"></span>
+            <h1 class="font-serif text-xl font-medium tracking-tight text-studio-ink">BenchMark Studio</h1>
+          </div>
+          <p id="header-subtitle" class="text-xs text-studio-muted mt-0.5">Loading catalog...</p>
+        </div>
+
+        <button onclick="openBackupModal()" class="p-2.5 rounded-xl bg-studio-card border border-studio-border text-studio-ink hover:bg-stone-100 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium shadow-2xs" title="Backup & Export JSON">
+          <svg class="w-4 h-4 text-studio-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Backup</span>
+        </button>
+      </div>
+
+      <!-- Inventory Summary Strip -->
+      <div class="grid grid-cols-3 gap-2 mt-3">
+        <div class="bg-studio-card border border-studio-border rounded-xl px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-studio-muted font-medium">Active</div>
+          <div id="stat-active-count" class="text-base font-semibold text-studio-ink mt-0.5">0</div>
+        </div>
+        <div class="bg-studio-card border border-studio-border rounded-xl px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-studio-muted font-medium">Catalog Value</div>
+          <div id="stat-active-value" class="text-base font-semibold text-studio-ink mt-0.5">$0</div>
+        </div>
+        <div class="bg-studio-card border border-studio-border rounded-xl px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-studio-muted font-medium">Sold Total</div>
+          <div id="stat-sold-value" class="text-base font-semibold text-studio-sage mt-0.5">$0</div>
+        </div>
+      </div>
+
+      <!-- Filter Pills & Search -->
+      <div class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-filter="All" onclick="setFilter('All')" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-ink text-white">
+          All
+        </button>
+        <button data-filter="Available" onclick="setFilter('Available')" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-card text-studio-muted border border-studio-border">
+          Available
+        </button>
+        <button data-filter="In Progress" onclick="setFilter('In Progress')" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-card text-studio-muted border border-studio-border">
+          In Progress
+        </button>
+        <button data-filter="Sold" onclick="setFilter('Sold')" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-card text-studio-muted border border-studio-border">
+          Sold
+        </button>
+      </div>
+    </header>
+
+    <!-- Studio Grid Content -->
+    <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto">
+      <!-- Sample Banner (shown if sample items are active) -->
+      <div id="sample-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-center justify-between gap-2 text-xs text-amber-900">
+        <span>Showing demo studio items.</span>
+        <button onclick="clearSampleData()" class="font-semibold underline hover:text-amber-700 whitespace-nowrap">Clear Demos</button>
+      </div>
+
+      <!-- 2-Column Responsive Catalog Grid -->
+      <div id="catalog-grid" class="grid grid-cols-2 gap-3.5">
+        <!-- Cards injected dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16 px-6">
+        <div class="w-14 h-14 rounded-2xl bg-studio-card border border-studio-border mx-auto flex items-center justify-center text-studio-muted mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h3 class="font-serif text-lg text-studio-ink">Your bench is clear</h3>
+        <p class="text-xs text-studio-muted mt-1 max-w-xs mx-auto">Tap <strong>+ Capture</strong> below to snap a piece or small-batch run and generate instant detail crops and pricing.</p>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb-Zone Floating Action Bar -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 w-full max-w-[520px] px-4 pointer-events-none flex justify-center">
+      <button onclick="openCaptureModal()" class="pointer-events-auto flex items-center gap-2.5 bg-studio-accent hover:bg-studio-accentHover active:scale-95 text-white font-semibold px-6 py-3.5 rounded-full shadow-lg shadow-stone-900/20 transition text-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Capture Piece or Batch</span>
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: 60-SECOND CAPTURE & SMART PRICING DRAWER         -->
+    <!-- ========================================================= -->
+    <div id="capture-modal" class="hidden fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="drawer-enter w-full max-w-[520px] max-h-[94vh] bg-studio-bg rounded-t-3xl sm:rounded-3xl border border-studio-border shadow-2xl flex flex-col overflow-hidden">
+        
+        <!-- Drawer Header -->
+        <div class="px-5 py-4 bg-studio-card border-b border-studio-border flex items-center justify-between">
+          <div>
+            <h2 class="font-serif text-lg font-medium text-studio-ink">60-Second Studio Intake</h2>
+            <p class="text-xs text-studio-muted">One photo &rarr; auto detail crops &amp; smart pricing</p>
+          </div>
+          <button onclick="closeCaptureModal()" class="p-2 rounded-full hover:bg-stone-100 text-studio-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer Scrollable Form -->
+        <div class="p-5 overflow-y-auto space-y-5 flex-1">
+
+          <!-- Step 1: Photo Capture & Auto Detail Crops -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-studio-muted">1. Studio Photo &amp; Auto-Details</label>
+              <button type="button" onclick="loadSampleCaptureImage()" class="text-xs font-medium text-studio-accent hover:underline">
+                Use Demo Photo
+              </button>
+            </div>
+
+            <!-- Upload Drop/Tap Box -->
+            <div id="photo-upload-zone" class="relative rounded-2xl border-2 border-dashed border-studio-border bg-studio-card overflow-hidden">
+              <input type="file" id="photo-input" accept="image/*" onchange="handlePhotoUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+              
+              <!-- Placeholder state -->
+              <div id="photo-placeholder" class="py-8 px-4 text-center">
+                <div class="w-11 h-11 rounded-full bg-stone-100 mx-auto flex items-center justify-center text-studio-accent mb-2">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-studio-ink">Tap to snap or choose photo</p>
+                <p class="text-xs text-studio-muted mt-0.5">Automatically generates 3 zoomed texture crops</p>
+              </div>
+
+              <!-- Preview state -->
+              <div id="photo-preview-container" class="hidden relative">
+                <img id="main-preview-img" src="" alt="Preview" class="w-full h-52 object-cover" />
+                <span class="absolute bottom-2.5 right-2.5 bg-stone-900/75 text-white text-[11px] px-2.5 py-1 rounded-full backdrop-blur-xs">
+                  Tap photo to replace
+                </span>
+              </div>
+            </div>
+
+            <!-- Auto-Generated Detail Crops Strip -->
+            <div id="detail-crops-section" class="hidden mt-3 bg-studio-card border border-studio-border rounded-2xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-studio-ink flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-studio-sage"></span>
+                  Auto-Zoomed 2.5&times; Detail Crops
+                </span>
+                <span class="text-[11px] text-studio-muted">Tap any crop to shift focus</span>
+              </div>
+              <div id="detail-crops-grid" class="grid grid-cols-3 gap-2.5">
+                <!-- 3 detail crop buttons injected here -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Mode Switcher (Unique Piece vs Small Batch) -->
+          <div>
+            <label class="text-xs font-semibold uppercase tracking-wider text-studio-muted block mb-2">2. Creation Type</label>
+            <div class="grid grid-cols-2 gap-2 p-1 bg-stone-200/70 rounded-xl">
+              <button type="button" id="mode-btn-piece" onclick="setCaptureMode('piece')" class="py-2 px-3 rounded-lg text-xs font-semibold bg-studio-card text-studio-ink shadow-2xs transition">
+                Unique Piece (Art / 3D)
+              </button>
+              <button type="button" id="mode-btn-batch" onclick="setCaptureMode('batch')" class="py-2 px-3 rounded-lg text-xs font-semibold text-studio-muted transition">
+                Small Batch (Goods)
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: Core Specs -->
+          <div class="space-y-3 bg-studio-card border border-studio-border rounded-2xl p-4">
+            <div>
+              <label class="text-xs font-medium text-studio-muted block mb-1">Title / Batch Name</label>
+              <input type="text" id="input-title" placeholder="e.g., Morning Mist Over Oxtongue Lake" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Category / Medium</label>
+                <select id="input-category" onchange="handleCategoryChange()" class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent">
+                  <option value="Watercolor">Watercolor</option>
+                  <option value="Acrylic / Oil">Acrylic / Oil</option>
+                  <option value="Sculpture / Carving">Sculpture / Carving</option>
+                  <option value="Apiary / Honey">Apiary / Honey</option>
+                  <option value="Ceramics / Wood">Ceramics / Wood</option>
+                  <option value="Small-Batch Body/Home">Body / Home Craft</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Status</label>
+                <select id="input-status" class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent">
+                  <option value="Available">Available</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Sold">Sold</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Unique Piece Dimensions -->
+            <div id="piece-fields" class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Width (inches)</label>
+                <input type="number" id="input-width" value="11" min="1" max="200" oninput="recalculateSuggestedPrice()" class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Height (inches)</label>
+                <input type="number" id="input-height" value="14" min="1" max="200" oninput="recalculateSuggestedPrice()" class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+              </div>
+            </div>
+
+            <!-- Small Batch Quantity & Unit Cost -->
+            <div id="batch-fields" class="hidden grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Batch Qty (Units)</label>
+                <input type="number" id="input-qty" value="24" min="1" max="5000" oninput="recalculateSuggestedPrice()" class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-studio-muted block mb-1">Material Cost / Unit ($)</label>
+                <input type="number" id="input-unit-cost" value="4.50" step="0.25" min="0.5" max="1000" oninput="recalculateSuggestedPrice()" class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-medium text-studio-muted block mb-1">Studio Notes / Materials</label>
+              <input type="text" id="input-notes" placeholder="e.g., 300lb Arches cold-press paper, unframed" class="w-full px-3.5 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-studio-ink focus:outline-none focus:border-studio-accent" />
+            </div>
+          </div>
+
+          <!-- Step 4: Smart Market Pricing Slider (With Preference Memory) -->
+          <div class="bg-studio-card border border-studio-border rounded-2xl p-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-studio-muted">3. Smart Market Pricing</span>
+                <p id="pricing-formula-hint" class="text-xs text-studio-muted mt-0.5">154 sq in &times; baseline watercolor rate</p>
+              </div>
+              <div class="text-right">
+                <div id="price-display" class="font-serif text-2xl font-medium text-studio-ink">$215</div>
+                <span id="price-unit-label" class="text-[11px] text-studio-muted block">per piece</span>
+              </div>
+            </div>
+
+            <!-- Interactive Slider -->
+            <div class="mt-4">
+              <input type="range" id="pricing-slider" class="studio-slider" min="0.5" max="2.2" step="0.05" value="1.0" oninput="handleSliderMove(this.value)" />
+              <div class="flex justify-between text-[11px] text-studio-muted mt-1.5 font-medium">
+                <span>0.5&times; Studio Sale</span>
+                <span class="text-studio-ink">1.0&times; Market</span>
+                <span>2.2&times; Gallery</span>
+              </div>
+            </div>
+
+            <!-- Tier & Saved Memory Indicator -->
+            <div class="mt-3 pt-2.5 border-t border-studio-border flex items-center justify-between text-xs">
+              <span id="pricing-tier-badge" class="font-medium text-studio-accent">Direct / Market Baseline (1.00&times;)</span>
+              <span id="pricing-memory-badge" class="text-[11px] text-studio-sage font-medium flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Remembers your rate</span>
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Drawer Footer Save Button -->
+        <div class="p-4 bg-studio-card border-t border-studio-border">
+          <button type="button" onclick="saveNewStudioItem()" class="w-full py-3.5 rounded-xl bg-studio-ink hover:bg-stone-800 active:scale-[0.99] text-white font-semibold text-sm transition shadow-sm">
+            Save to Catalog &amp; Remember Rate
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: ITEM DETAIL & ONE-TAP LISTING EXPORT             -->
+    <!-- ========================================================= -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="drawer-enter w-full max-w-[520px] max-h-[94vh] bg-studio-bg rounded-t-3xl sm:rounded-3xl border border-studio-border shadow-2xl flex flex-col overflow-hidden">
+        
+        <!-- Top Bar -->
+        <div class="px-5 py-3.5 bg-studio-card border-b border-studio-border flex items-center justify-between">
+          <span id="detail-category-badge" class="text-xs font-semibold uppercase tracking-wider text-studio-accent">Watercolor</span>
+          <button onclick="closeDetailModal()" class="p-2 rounded-full hover:bg-stone-100 text-studio-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-5 flex-1">
+          <!-- Active Showcase Image -->
+          <div class="bg-studio-card border border-studio-border rounded-2xl overflow-hidden">
+            <img id="detail-showcase-img" src="" alt="Artwork" class="w-full h-64 object-cover" />
+            
+            <!-- Thumbnail Switcher (Main + 3 Auto Detail Crops) -->
+            <div id="detail-thumbs-row" class="p-2.5 bg-studio-bg/70 border-t border-studio-border grid grid-cols-4 gap-2">
+              <!-- Thumbnails injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Title, Specs & Price -->
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="detail-title" class="font-serif text-2xl font-medium text-studio-ink leading-snug">Title</h2>
+              <p id="detail-specs" class="text-xs text-studio-muted mt-1">11 &times; 14 in &bull; 300lb cotton paper</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div id="detail-price" class="font-serif text-2xl font-semibold text-studio-ink">$215</div>
+              <span id="detail-status-pill" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Available</span>
+            </div>
+          </div>
+
+          <!-- One-Tap Marketplace Copy Generators -->
+          <div class="bg-studio-card border border-studio-border rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-studio-muted">One-Tap Listing Export</span>
+              <span class="text-[11px] text-studio-muted">Ready to paste</span>
+            </div>
+
+            <button onclick="copyListingFormat('gallery')" class="w-full py-2.5 px-3.5 rounded-xl bg-studio-bg hover:bg-stone-200/70 border border-studio-border flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div>
+                <div class="text-xs font-semibold text-studio-ink">Copy Saatchi / Gallery Spec</div>
+                <div class="text-[11px] text-studio-muted">Collector bio, medium, dimensions &amp; shipping note</div>
+              </div>
+              <svg class="w-4 h-4 text-studio-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+
+            <button onclick="copyListingFormat('shop')" class="w-full py-2.5 px-3.5 rounded-xl bg-studio-bg hover:bg-stone-200/70 border border-studio-border flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div>
+                <div class="text-xs font-semibold text-studio-ink">Copy Etsy / Direct Shop Listing</div>
+                <div class="text-[11px] text-studio-muted">Warm artisan story, batch/care details &amp; pricing</div>
+              </div>
+              <svg class="w-4 h-4 text-studio-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+
+            <button onclick="copyListingFormat('social')" class="w-full py-2.5 px-3.5 rounded-xl bg-studio-bg hover:bg-stone-200/70 border border-studio-border flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div>
+                <div class="text-xs font-semibold text-studio-ink">Copy Social / Studio Post</div>
+                <div class="text-[11px] text-studio-muted">Short caption with studio process tags</div>
+              </div>
+              <svg class="w-4 h-4 text-studio-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Quick Status & Delete Actions -->
+          <div class="flex items-center gap-2.5 pt-1">
+            <button id="toggle-sold-btn" onclick="toggleItemSoldStatus()" class="flex-1 py-3 px-4 rounded-xl bg-studio-sage hover:opacity-95 text-white font-semibold text-xs transition">
+              Mark as Sold
+            </button>
+            <button onclick="deleteCurrentItem()" class="py-3 px-4 rounded-xl bg-studio-card hover:bg-red-50 border border-studio-border text-red-700 font-semibold text-xs transition">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: JSON BACKUP & RESTORE                            -->
+    <!-- ========================================================= -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="drawer-enter w-full max-w-[440px] bg-studio-card rounded-3xl border border-studio-border shadow-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-lg font-medium text-studio-ink">Catalog Backup &amp; Portability</h3>
+          <button onclick="closeBackupModal()" class="p-1.5 rounded-full hover:bg-stone-100 text-studio-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="text-xs text-studio-muted leading-relaxed">
+          Your catalog and learned pricing rates are stored locally on this device. Export a clean JSON file anytime to back up or sync with your GitHub repository.
+        </p>
+
+        <div class="space-y-2.5">
+          <button onclick="downloadCatalogJSON()" class="w-full py-3 px-4 rounded-xl bg-studio-ink text-white font-semibold text-xs hover:bg-stone-800 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download catalog.json</span>
+          </button>
+
+          <label class="w-full py-3 px-4 rounded-xl bg-studio-bg border border-studio-border text-studio-ink font-semibold text-xs hover:bg-stone-200/60 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Restore from JSON Backup</span>
+            <input type="file" accept=".json" onchange="importCatalogJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Floating Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-studio-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+      Copied to clipboard
+    </div>
+
+  </div>
+
+  <!-- Hidden Canvas for Generating Auto-Zoomed Detail Crops & Demo Artwork -->
+  <canvas id="work-canvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * BenchMark Studio — Core Application State & Local Storage Persistence
+     */
+    const STORAGE_KEY_ITEMS = 'benchmark_studio_items_v1';
+    const STORAGE_KEY_RATES = 'benchmark_studio_saved_rates_v1';
+
+    // Category Baseline Benchmarks (Square-inch rate for art, or retail markup multiplier for batches)
+    const CATEGORY_BENCHMARKS = {
+      'Watercolor': { mode: 'piece', baseSqInRate: 1.40, minPrice: 65, label: 'sq in × watercolor rate' },
+      'Acrylic / Oil': { mode: 'piece', baseSqInRate: 1.85, minPrice: 95, label: 'sq in × canvas rate' },
+      'Sculpture / Carving': { mode: 'piece', baseSqInRate: 3.10, minPrice: 120, label: 'footprint × 3D carving rate' },
+      'Apiary / Honey': { mode: 'batch', baseMarkup: 2.8, minPrice: 10, label: 'unit cost × artisan food markup' },
+      'Ceramics / Wood': { mode: 'batch', baseMarkup: 3.2, minPrice: 18, label: 'unit cost × studio craft markup' },
+      'Small-Batch Body/Home': { mode: 'batch', baseMarkup: 3.0, minPrice: 8, label: 'unit cost × small-batch markup' }
+    };
+
+    // Focal regions for 2.5x auto-detail crops (normalized x, y center points)
+    const CROP_PRESETS = [
+      { x: 0.32, y: 0.38, label: 'Upper-Left Texture' },
+      { x: 0.68, y: 0.35, label: 'Upper-Right Detail' },
+      { x: 0.50, y: 0.68, label: 'Lower Focal Detail' },
+      { x: 0.25, y: 0.65, label: 'Edge Grain / Stroke' },
+      { x: 0.72, y: 0.62, label: 'Surface Finish' }
+    ];
+
+    let catalogItems = [];
+    let savedCategoryMultipliers = {}; // Remembers user's slider preference per category
+    let currentFilter = 'All';
+    let captureMode = 'piece'; // 'piece' | 'batch'
+    let capturedMainDataUrl = '';
+    let capturedDetailCrops = []; // Array of { dataUrl, presetIndex }
+    let activeDetailItemId = null;
+
+    /**
+     * Initialize App on Window Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedRates();
+      loadCatalogItems();
+      renderCatalog();
+    });
+
+    /**
+     * Load User's Saved Category Pricing Multipliers
+     */
+    function loadSavedRates() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RATES);
+        if (raw) {
+          savedCategoryMultipliers = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('Could not load saved pricing rates:', e);
+        savedCategoryMultipliers = {};
+      }
+    }
+
+    function saveCategoryRate(category, multiplier) {
+      savedCategoryMultipliers[category] = parseFloat(multiplier);
+      try {
+        localStorage.setItem(STORAGE_KEY_RATES, JSON.stringify(savedCategoryMultipliers));
+      } catch (e) {
+        console.warn('Could not save pricing rate:', e);
+      }
+    }
+
+    /**
+     * Load Catalog or Seed Initial Realistic Studio Demos
+     */
+    function loadCatalogItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ITEMS);
+        if (raw) {
+          catalogItems = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {
+        console.warn('Storage read error:', e);
+      }
+
+      // Seed 3 realistic studio items matching maker & fine-art workflows
+      const demoArt1 = generateProceduralArtImage('landscape');
+      const demoArt2 = generateProceduralArtImage('carving');
+      const demoArt3 = generateProceduralArtImage('honey');
+
+      catalogItems = [
+        {
+          id: 'demo-1',
+          isDemo: true,
+          mode: 'piece',
+          title: 'Algonquin Ridge Morning Mist',
+          category: 'Watercolor',
+          status: 'Available',
+          width: 11,
+          height: 14,
+          qty: 1,
+          unitCost: 0,
+          price: 215,
+          multiplier: 1.0,
+          notes: '300lb Arches cold-press cotton paper, unframed',
+          mainImage: demoArt1.main,
+          detailImages: demoArt1.details,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo-2',
+          isDemo: true,
+          mode: 'piece',
+          title: 'Walking Bear — Brazilian Soapstone',
+          category: 'Sculpture / Carving',
+          status: 'In Progress',
+          width: 8,
+          height: 5,
+          qty: 1,
+          unitCost: 0,
+          price: 165,
+          multiplier: 1.3,
+          notes: 'Hand-rasped & wet-sanded to 2000 grit, natural beeswax finish',
+          mainImage: demoArt2.main,
+          detailImages: demoArt2.details,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'demo-3',
+          isDemo: true,
+          mode: 'batch',
+          title: 'Autumn Wildflower Raw Honey (250g)',
+          category: 'Apiary / Honey',
+          status: 'Available',
+          width: 0,
+          height: 0,
+          qty: 24,
+          unitCost: 4.5,
+          price: 14,
+          multiplier: 1.1,
+          notes: 'Unfiltered small-batch harvest, glass hex jars with gold lids',
+          mainImage: demoArt3.main,
+          detailImages: demoArt3.details,
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      persistCatalog();
+    }
+
+    function persistCatalog() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(catalogItems));
+      } catch (e) {
+        showToast('Storage full — download JSON backup');
+      }
+    }
+
+    function clearSampleData() {
+      catalogItems = catalogItems.filter(item => !item.isDemo);
+      persistCatalog();
+      renderCatalog();
+      showToast('Demo items cleared');
+    }
+
+    /**
+     * Generate Clean Procedural Studio Artwork + 3 Detail Crops for Demo & Testing
+     */
+    function generateProceduralArtImage(theme) {
+      const canvas = document.getElementById('work-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 800;
+      canvas.height = 800;
+
+      if (theme === 'landscape') {
+        // Warm misty lake watercolor aesthetic
+        const grad = ctx.createLinearGradient(0, 0, 0, 800);
+        grad.addColorStop(0, '#E7DFD3');
+        grad.addColorStop(0.45, '#C8D3D5');
+        grad.addColorStop(0.65, '#8DA399');
+        grad.addColorStop(1, '#3D524B');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 800, 800);
+
+        // Soft layered hills & pine silhouettes
+        ctx.fillStyle = 'rgba(74, 107, 93, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(0, 460);
+        ctx.quadraticCurveTo(240, 360, 520, 440);
+        ctx.quadraticCurveTo(680, 480, 800, 410);
+        ctx.lineTo(800, 800);
+        ctx.lineTo(0, 800);
+        ctx.fill();
+
+        // Warm ochre autumn shoreline accent
+        ctx.fillStyle = 'rgba(184, 93, 59, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(260, 540, 210, 34, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle brushwork texture strokes
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(28,27,26,0.06)';
+          ctx.fillRect(Math.random() * 780, Math.random() * 780, 28 + Math.random() * 50, 3);
+        }
+      } else if (theme === 'carving') {
+        // Soapstone sculptural grain aesthetic
+        ctx.fillStyle = '#D9D3C7';
+        ctx.fillRect(0, 0, 800, 800);
+
+        // Sculpted stone silhouette
+        const stoneGrad = ctx.createRadialGradient(380, 360, 40, 400, 420, 320);
+        stoneGrad.addColorStop(0, '#6B7671');
+        stoneGrad.addColorStop(0.6, '#434D49');
+        stoneGrad.addColorStop(1, '#262C29');
+        ctx.fillStyle = stoneGrad;
+        ctx.beginPath();
+        ctx.ellipse(400, 440, 260, 175, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mineral veins
+        ctx.strokeStyle = 'rgba(232, 226, 213, 0.35)';
+        ctx.lineWidth = 4;
+        for (let v = 0; v < 14; v++) {
+          ctx.beginPath();
+          ctx.moveTo(160, 320 + v * 18);
+          ctx.bezierCurveTo(320, 290 + v * 20, 480, 380 + v * 12, 640, 340 + v * 15);
+          ctx.stroke();
+        }
+      } else {
+        // Golden wildflower honey aesthetic
+        const honeyGrad = ctx.createLinearGradient(0, 0, 800, 800);
+        honeyGrad.addColorStop(0, '#F3E5C8');
+        honeyGrad.addColorStop(0.5, '#D99B38');
+        honeyGrad.addColorStop(1, '#9E5B1E');
+        ctx.fillStyle = honeyGrad;
+        ctx.fillRect(0, 0, 800, 800);
+
+        // Hexagonal comb pattern
+        ctx.strokeStyle = 'rgba(255, 248, 231, 0.35)';
+        ctx.lineWidth = 5;
+        const r = 46;
+        for (let y = 60; y < 760; y += r * 1.5) {
+          for (let x = 60; x < 760; x += r * 1.73) {
+            const offsetX = (Math.round(y / (r * 1.5)) % 2) * (r * 0.86);
+            drawHexagon(ctx, x + offsetX, y, r - 4);
+          }
+        }
+      }
+
+      const mainDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const details = [0, 1, 2].map(idx => extractDetailCropFromCanvas(canvas, CROP_PRESETS[idx]));
+      return { main: mainDataUrl, details };
+    }
+
+    function drawHexagon(ctx, x, y, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i;
+        const px = x + r * Math.cos(angle);
+        const py = y + r * Math.sin(angle);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    /**
+     * Extract a 2.5x Zoomed Detail Crop from a Source Canvas or Image
+     */
+    function extractDetailCropFromCanvas(sourceEl, preset) {
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = 360;
+      cropCanvas.height = 360;
+      const ctx = cropCanvas.getContext('2d');
+
+      const srcW = sourceEl.naturalWidth || sourceEl.width;
+      const srcH = sourceEl.naturalHeight || sourceEl.height;
+
+      // 2.5x zoom window
+      const zoomFactor = 2.5;
+      const cropW = srcW / zoomFactor;
+      const cropH = srcH / zoomFactor;
+
+      let sx = preset.x * srcW - cropW / 2;
+      let sy = preset.y * srcH - cropH / 2;
+
+      // Clamp inside image bounds
+      sx = Math.max(0, Math.min(srcW - cropW, sx));
+      sy = Math.max(0, Math.min(srcH - cropH, sy));
+
+      ctx.drawImage(sourceEl, sx, sy, cropW, cropH, 0, 0, 360, 360);
+      return cropCanvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    /**
+     * Render Studio Grid & Live Summary Stats
+     */
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      const emptyState = document.getElementById('empty-state');
+      const sampleBanner = document.getElementById('sample-banner');
+
+      // Show demo banner if any demo items remain
+      const hasDemos = catalogItems.some(item => item.isDemo);
+      sampleBanner.classList.toggle('hidden', !hasDemos);
+
+      // Compute summary metrics
+      let activeCount = 0;
+      let activeValue = 0;
+      let soldValue = 0;
+
+      catalogItems.forEach(item => {
+        const totalItemValue = item.mode === 'batch' ? item.price * item.qty : item.price;
+        if (item.status === 'Sold') {
+          soldValue += totalItemValue;
+        } else {
+          activeCount += item.mode === 'batch' ? item.qty : 1;
+          activeValue += totalItemValue;
+        }
+      });
+
+      document.getElementById('stat-active-count').textContent = activeCount;
+      document.getElementById('stat-active-value').textContent = `$${activeValue.toLocaleString()}`;
+      document.getElementById('stat-sold-value').textContent = `$${soldValue.toLocaleString()}`;
+      document.getElementById('header-subtitle').textContent = `${catalogItems.length} studio record${catalogItems.length === 1 ? '' : 's'} · Offline-ready`;
+
+      // Filter items
+      const filtered = currentFilter === 'All'
+        ? catalogItems
+        : catalogItems.filter(item => item.status === currentFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => {
+        const specLine = item.mode === 'batch'
+          ? `Batch of ${item.qty} · $${item.price}/ea`
+          : `${item.width} × ${item.height} in`;
+
+        const statusBadgeStyle = item.status === 'Sold'
+          ? 'bg-stone-800/85 text-white'
+          : item.status === 'In Progress'
+            ? 'bg-amber-100/95 text-amber-900'
+            : 'bg-white/95 text-studio-ink';
+
+        return `
+          <article onclick="openDetailModal('${item.id}')" class="group bg-studio-card border border-studio-border rounded-2xl overflow-hidden shadow-2xs hover:shadow-md transition cursor-pointer flex flex-col">
+            <div class="relative aspect-square bg-stone-100 overflow-hidden">
+              <img src="${item.mainImage}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300" />
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-xs shadow-2xs ${statusBadgeStyle}">
+                ${item.status}
+              </span>
+              ${item.detailImages && item.detailImages.length ? `
+                <span class="absolute bottom-2 right-2 bg-stone-900/70 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-xs">
+                  +${item.detailImages.length} crops
+                </span>
+              ` : ''}
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-studio-accent truncate">${escapeHtml(item.category)}</div>
+                <h3 class="font-serif text-sm font-medium text-studio-ink leading-snug line-clamp-2 mt-0.5">${escapeHtml(item.title)}</h3>
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-studio-border flex items-center justify-between">
+                <span class="text-[11px] text-studio-muted truncate">${specLine}</span>
+                <span class="text-sm font-semibold text-studio-ink ml-1">$${item.price}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const isActive = btn.dataset.filter === filter;
+        btn.className = isActive
+          ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-ink text-white'
+          : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-studio-card text-studio-muted border border-studio-border';
+      });
+      renderCatalog();
+    }
+
+    /**
+     * =========================================================
+     * CAPTURE DRAWER & AUTO-ZOOM DETAIL CROPS
+     * =========================================================
+     */
+    function openCaptureModal() {
+      // Reset fields
+      document.getElementById('input-title').value = '';
+      document.getElementById('input-notes').value = '';
+      document.getElementById('photo-placeholder').classList.remove('hidden');
+      document.getElementById('photo-preview-container').classList.add('hidden');
+      document.getElementById('detail-crops-section').classList.add('hidden');
+      capturedMainDataUrl = '';
+      capturedDetailCrops = [];
+
+      // Apply category & saved preference multiplier
+      handleCategoryChange();
+
+      document.getElementById('capture-modal').classList.remove('hidden');
+    }
+
+    function closeCaptureModal() {
+      document.getElementById('capture-modal').classList.add('hidden');
+    }
+
+    function setCaptureMode(mode) {
+      captureMode = mode;
+      const btnPiece = document.getElementById('mode-btn-piece');
+      const btnBatch = document.getElementById('mode-btn-batch');
+      const pieceFields = document.getElementById('piece-fields');
+      const batchFields = document.getElementById('batch-fields');
+
+      if (mode === 'piece') {
+        btnPiece.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-studio-card text-studio-ink shadow-2xs transition';
+        btnBatch.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-studio-muted transition';
+        pieceFields.classList.remove('hidden');
+        batchFields.classList.add('hidden');
+        document.getElementById('price-unit-label').textContent = 'per piece';
+      } else {
+        btnBatch.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-studio-card text-studio-ink shadow-2xs transition';
+        btnPiece.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-studio-muted transition';
+        batchFields.classList.remove('hidden');
+        pieceFields.classList.add('hidden');
+        document.getElementById('price-unit-label').textContent = 'per unit';
+      }
+
+      recalculateSuggestedPrice();
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        processSourceImageForCrops(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleCaptureImage() {
+      const themes = ['landscape', 'carving', 'honey'];
+      const pick = themes[Math.floor(Math.random() * themes.length)];
+      const generated = generateProceduralArtImage(pick);
+      processSourceImageForCrops(generated.main);
+      showToast('Loaded studio demo photo + 3 crops');
+    }
+
+    function processSourceImageForCrops(dataUrl) {
+      const img = new Image();
+      img.onload = function() {
+        // Resize main photo to max 900px so localStorage stays light & fast
+        const workCanvas = document.getElementById('work-canvas');
+        const maxDim = 900;
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        workCanvas.width = w;
+        workCanvas.height = h;
+        const ctx = workCanvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        capturedMainDataUrl = workCanvas.toDataURL('image/jpeg', 0.85);
+
+        // Generate 3 automatic 2.5x zoomed detail crops
+        capturedDetailCrops = [0, 1, 2].map(presetIdx => ({
+          presetIndex: presetIdx,
+          dataUrl: extractDetailCropFromCanvas(workCanvas, CROP_PRESETS[presetIdx])
+        }));
+
+        // Update UI preview
+        document.getElementById('main-preview-img').src = capturedMainDataUrl;
+        document.getElementById('photo-placeholder').classList.add('hidden');
+        document.getElementById('photo-preview-container').classList.remove('hidden');
+        renderDetailCropThumbnails();
+      };
+      img.src = dataUrl;
+    }
+
+    function renderDetailCropThumbnails() {
+      const section = document.getElementById('detail-crops-section');
+      const grid = document.getElementById('detail-crops-grid');
+      section.classList.remove('hidden');
+
+      grid.innerHTML = capturedDetailCrops.map((crop, idx) => `
+        <button type="button" onclick="cycleDetailCrop(${idx})" class="group relative rounded-xl overflow-hidden border border-studio-border aspect-square focus:outline-none focus:ring-2 focus:ring-studio-accent">
+          <img src="${crop.dataUrl}" alt="Detail ${idx + 1}" class="w-full h-full object-cover" />
+          <span class="absolute bottom-1 left-1 right-1 bg-stone-900/75 text-white text-[9px] py-0.5 px-1.5 rounded text-center truncate">
+            Detail ${idx + 1} ↻
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function cycleDetailCrop(slotIndex) {
+      if (!capturedMainDataUrl) return;
+      const img = new Image();
+      img.onload = function() {
+        const nextPresetIdx = (capturedDetailCrops[slotIndex].presetIndex + 1) % CROP_PRESETS.length;
+        capturedDetailCrops[slotIndex] = {
+          presetIndex: nextPresetIdx,
+          dataUrl: extractDetailCropFromCanvas(img, CROP_PRESETS[nextPresetIdx])
+        };
+        renderDetailCropThumbnails();
+      };
+      img.src = capturedMainDataUrl;
+    }
+
+    /**
+     * =========================================================
+     * SMART MARKET PRICING ENGINE (WITH CATEGORY MEMORY)
+     * =========================================================
+     */
+    function handleCategoryChange() {
+      const category = document.getElementById('input-category').value;
+      const benchmark = CATEGORY_BENCHMARKS[category] || CATEGORY_BENCHMARKS['Watercolor'];
+
+      // Auto-switch mode if category belongs to batch or piece
+      if (benchmark.mode !== captureMode) {
+        setCaptureMode(benchmark.mode);
+      }
+
+      // Check if user has a saved multiplier preference for this category
+      const slider = document.getElementById('pricing-slider');
+      const memoryBadge = document.getElementById('pricing-memory-badge');
+
+      if (savedCategoryMultipliers[category]) {
+        slider.value = savedCategoryMultipliers[category];
+        memoryBadge.innerHTML = `
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Loaded your ${savedCategoryMultipliers[category].toFixed(2)}&times; rate</span>
+        `;
+      } else {
+        slider.value = 1.0;
+        memoryBadge.innerHTML = `<span>Remembers your rate</span>`;
+      }
+
+      recalculateSuggestedPrice();
+    }
+
+    function handleSliderMove(val) {
+      recalculateSuggestedPrice();
+    }
+
+    function recalculateSuggestedPrice() {
+      const category = document.getElementById('input-category').value;
+      const benchmark = CATEGORY_BENCHMARKS[category] || CATEGORY_BENCHMARKS['Watercolor'];
+      const multiplier = parseFloat(document.getElementById('pricing-slider').value);
+
+      let rawBase = 0;
+      let formulaText = '';
+
+      if (captureMode === 'piece') {
+        const w = Math.max(1, parseFloat(document.getElementById('input-width').value) || 10);
+        const h = Math.max(1, parseFloat(document.getElementById('input-height').value) || 10);
+        const sqIn = w * h;
+        const rate = benchmark.baseSqInRate || 1.5;
+        rawBase = Math.max(benchmark.minPrice, sqIn * rate);
+        formulaText = `${sqIn} sq in × $${(rate * multiplier).toFixed(2)}/sq in`;
+      } else {
+        const unitCost = Math.max(0.5, parseFloat(document.getElementById('input-unit-cost').value) || 4.0);
+        const markup = benchmark.baseMarkup || 3.0;
+        rawBase = Math.max(benchmark.minPrice, unitCost * markup);
+        formulaText = `$${unitCost.toFixed(2)} unit cost × ${(markup * multiplier).toFixed(1)}× retail markup`;
+      }
+
+      // Snap cleanly to realistic retail pricing (nearest $5 for >$40, nearest $1 for small goods)
+      const adjusted = rawBase * multiplier;
+      const snappedPrice = adjusted >= 40
+        ? Math.round(adjusted / 5) * 5
+        : Math.max(5, Math.round(adjusted));
+
+      document.getElementById('price-display').textContent = `$${snappedPrice}`;
+      document.getElementById('pricing-formula-hint').textContent = formulaText;
+
+      // Update descriptive tier label
+      let tierLabel = `Direct / Market Baseline (${multiplier.toFixed(2)}×)`;
+      if (multiplier < 0.85) tierLabel = `Studio Clearance / Quick Sale (${multiplier.toFixed(2)}×)`;
+      else if (multiplier > 1.55) tierLabel = `Gallery / Collector Tier (${multiplier.toFixed(2)}×)`;
+      else if (multiplier > 1.15) tierLabel = `Established Studio Rate (${multiplier.toFixed(2)}×)`;
+
+      document.getElementById('pricing-tier-badge').textContent = tierLabel;
+      return snappedPrice;
+    }
+
+    function saveNewStudioItem() {
+      const titleInput = document.getElementById('input-title').value.trim();
+      const category = document.getElementById('input-category').value;
+      const status = document.getElementById('input-status').value;
+      const notes = document.getElementById('input-notes').value.trim();
+      const multiplier = parseFloat(document.getElementById('pricing-slider').value);
+      const finalPrice = recalculateSuggestedPrice();
+
+      // Use fallback demo photo if user didn't pick one yet so flow is always testable
+      let mainImg = capturedMainDataUrl;
+      let detailImgs = capturedDetailCrops.map(c => c.dataUrl);
+      if (!mainImg) {
+        const fallback = generateProceduralArtImage(captureMode === 'batch' ? 'honey' : 'landscape');
+        mainImg = fallback.main;
+        detailImgs = fallback.details;
+      }
+
+      const newItem = {
+        id: 'item-' + Date.now(),
+        isDemo: false,
+        mode: captureMode,
+        title: titleInput || `${category} Study #${catalogItems.length + 1}`,
+        category,
+        status,
+        width: parseFloat(document.getElementById('input-width').value) || 11,
+        height: parseFloat(document.getElementById('input-height').value) || 14,
+        qty: parseInt(document.getElementById('input-qty').value, 10) || 1,
+        unitCost: parseFloat(document.getElementById('input-unit-cost').value) || 0,
+        price: finalPrice,
+        multiplier,
+        notes: notes || (captureMode === 'batch' ? 'Small-batch studio production' : 'Original signed studio work'),
+        mainImage: mainImg,
+        detailImages: detailImgs,
+        createdAt: new Date().toISOString()
+      };
+
+      // Save user's chosen pricing multiplier preference for this category
+      saveCategoryRate(category, multiplier);
+
+      catalogItems.unshift(newItem);
+      persistCatalog();
+      renderCatalog();
+      closeCaptureModal();
+      showToast(`Saved "${newItem.title}" & remembered ${multiplier.toFixed(2)}× rate`);
+    }
+
+    /**
+     * =========================================================
+     * DETAIL VIEW & ONE-TAP MARKETPLACE LISTING GENERATOR
+     * =========================================================
+     */
+    function openDetailModal(id) {
+      const item = catalogItems.find(i => i.id === id);
+      if (!item) return;
+
+      activeDetailItemId = id;
+      document.getElementById('detail-category-badge').textContent = item.category;
+      document.getElementById('detail-title').textContent = item.title;
+      document.getElementById('detail-price').textContent = item.mode === 'batch' ? `$${item.price}/ea` : `$${item.price}`;
+
+      const specSummary = item.mode === 'batch'
+        ? `Small Batch (${item.qty} units) · ${item.notes}`
+        : `${item.width} × ${item.height} in · ${item.notes}`;
+      document.getElementById('detail-specs').textContent = specSummary;
+
+      const statusPill = document.getElementById('detail-status-pill');
+      statusPill.textContent = item.status;
+      statusPill.className = item.status === 'Sold'
+        ? 'inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-800 text-white'
+        : 'inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+
+      document.getElementById('toggle-sold-btn').textContent = item.status === 'Sold'
+        ? 'Relist as Available'
+        : 'Mark as Sold';
+
+      // Set main image & thumbnail switcher (Main + 3 detail crops)
+      const showcase = document.getElementById('detail-showcase-img');
+      showcase.src = item.mainImage;
+
+      const allPhotos = [
+        { label: 'Full', src: item.mainImage },
+        ...(item.detailImages || []).map((src, idx) => ({ label: `Detail ${idx + 1}`, src }))
+      ];
+
+      const thumbsRow = document.getElementById('detail-thumbs-row');
+      thumbsRow.innerHTML = allPhotos.map((photo, idx) => `
+        <button type="button" onclick="switchDetailShowcase('${photo.src}')" class="relative rounded-lg overflow-hidden border border-studio-border aspect-square focus:ring-2 focus:ring-studio-accent">
+          <img src="${photo.src}" alt="${photo.label}" class="w-full h-full object-cover" />
+          <span class="absolute bottom-0 inset-x-0 bg-stone-900/70 text-white text-[9px] py-0.5 text-center">${photo.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function switchDetailShowcase(src) {
+      document.getElementById('detail-showcase-img').src = src;
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDetailItemId = null;
+    }
+
+    function copyListingFormat(format) {
+      const item = catalogItems.find(i => i.id === activeDetailItemId);
+      if (!item) return;
+
+      let text = '';
+      if (format === 'gallery') {
+        text = item.mode === 'batch'
+          ? `${item.title}\nMedium: ${item.category} (Small-Batch Release of ${item.qty})\nDetails: ${item.notes}\nStudio Price: $${item.price} USD each\n\nCrafted in small batches in the artist's studio. Ships carefully packaged with batch provenance card.`
+          : `${item.title}\nMedium: ${item.category}\nDimensions: ${item.width} × ${item.height} inches\nDetails: ${item.notes}\nPrice: $${item.price} USD\n\nOriginal one-of-a-kind work signed by the artist. Ships flat/crated with Certificate of Authenticity.`;
+      } else if (format === 'shop') {
+        text = item.mode === 'batch'
+          ? `✨ ${item.title} — Small-Batch ${item.category}\n\n• Batch Size: ${item.qty} handcrafted units\n• Specs: ${item.notes}\n• Price: $${item.price} each\n\nMade in small, attentive runs so every piece gets hands-on care. Message for bundle or local studio pickup options!`
+          : `🎨 Original ${item.category}: "${item.title}"\n\n• Size: ${item.width}" × ${item.height}"\n• Materials: ${item.notes}\n• Ready to ship from my studio\n\nEvery brushstroke and surface detail is captured up close in the detail photos. Packed securely in archival wrap.`;
+      } else {
+        text = `Fresh off the studio bench: "${item.title}" (${item.category}${item.mode === 'piece' ? `, ${item.width}×${item.height}"` : `, small batch of ${item.qty}`}). Swipe for zoomed texture details! #studioprocess #handmade #${item.category.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      }
+
+      copyTextToClipboard(text);
+    }
+
+    function toggleItemSoldStatus() {
+      const item = catalogItems.find(i => i.id === activeDetailItemId);
+      if (!item) return;
+
+      item.status = item.status === 'Sold' ? 'Available' : 'Sold';
+      persistCatalog();
+      renderCatalog();
+      openDetailModal(item.id);
+      showToast(item.status === 'Sold' ? 'Marked as Sold!' : 'Relisted as Available');
+    }
+
+    function deleteCurrentItem() {
+      catalogItems = catalogItems.filter(i => i.id !== activeDetailItemId);
+      persistCatalog();
+      renderCatalog();
+      closeDetailModal();
+      showToast('Item removed from catalog');
+    }
+
+    /**
+     * =========================================================
+     * JSON EXPORT / RESTORE & CLIPBOARD HELPERS
+     * =========================================================
+     */
+    function openBackupModal() {
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    function downloadCatalogJSON() {
+      const payload = {
+        app: 'BenchMark Studio',
+        exportedAt: new Date().toISOString(),
+        savedCategoryMultipliers,
+        items: catalogItems
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `benchmark-studio-catalog-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded catalog JSON');
+    }
+
+    function importCatalogJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.items)) {
+            catalogItems = parsed.items;
+            if (parsed.savedCategoryMultipliers) {
+              savedCategoryMultipliers = parsed.savedCategoryMultipliers;
+              localStorage.setItem(STORAGE_KEY_RATES, JSON.stringify(savedCategoryMultipliers));
+            }
+            persistCatalog();
+            renderCatalog();
+            closeBackupModal();
+            showToast(`Restored ${catalogItems.length} items`);
+          } else {
+            showToast('Invalid catalog JSON format');
+          }
+        } catch (err) {
+          showToast('Could not read JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied formatted listing!');
+      } catch (e) {
+        showToast('Copy failed — please select manually');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
